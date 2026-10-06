@@ -1,0 +1,155 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Network is needed only by the optional cloud, AI and account features;
+         every PDF tool works offline. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+
+    <!-- Document scanning (phase 4). -->
+    <uses-permission android:name="android.permission.CAMERA"/>
+
+    <!-- Storage. Android 13+ replaced READ_EXTERNAL_STORAGE with per-media
+         permissions, and Android 11+ reaches user documents through the Storage
+         Access Framework, which needs no permission at all. The legacy
+         permission is therefore capped rather than requested everywhere. -->
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32"/>
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="29"/>
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>
+
+    <!-- App lock. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
+
+    <!-- Progress and completion alerts for long jobs (phase 11). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.VIBRATE"/>
+
+    <!-- A camera is convenient, not required: the app is fully usable on a
+         device without one, so this must not exclude hardware on Play. -->
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false"/>
+    <uses-feature
+        android:name="android.hardware.camera.autofocus"
+        android:required="false"/>
+
+    <!-- Two things are turned off on the <application> tag below, and both are
+         defaults that would otherwise be wrong for this app.
+
+         Auto Backup. Left on, Android copies the app's private directory —
+         which is every document the user has imported or produced — into their
+         Google Drive, silently, against their personal quota, with nothing in
+         this app saying it happened. The app already has a backup feature that
+         names what it uploads and asks first, and the platform's copy is not a
+         substitute for it: that copy also carries the encrypted secure-storage
+         blob, whose key lives in this device's keystore and does not travel, so
+         a restore produces credentials that cannot be decrypted.
+         `dataExtractionRules` answers for Android 12+, where cloud backup and
+         device-to-device transfer are configured separately; `allowBackup`
+         answers for everything below it. Both are needed to say no on every API
+         level this app supports.
+
+         Cleartext. Nothing this app talks to is plaintext. The gateway base
+         URLs are build-time defines, so without this a build configured with an
+         `http://` URL would upload documents in the clear and look like it was
+         working. The debug manifest relaxes it for a gateway running on a
+         development machine. -->
+    <application
+        android:label="PDF Magic Studio"
+        android:name="${applicationName}"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:enableOnBackInvokedCallback="true"
+        android:requestLegacyExternalStorage="false"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:usesCleartextTraffic="false"
+        android:networkSecurityConfig="@xml/network_security_config">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:taskAffinity=""
+            android:theme="@style/LaunchTheme"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:hardwareAccelerated="true"
+            android:windowSoftInputMode="adjustResize">
+
+            <meta-data
+                android:name="io.flutter.embedding.android.NormalTheme"
+                android:resource="@style/NormalTheme"/>
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+
+            <!-- Open a PDF shared or tapped from another app. -->
+            <intent-filter android:label="Open in PDF Magic Studio">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:mimeType="application/pdf"/>
+            </intent-filter>
+
+            <!-- Appear in the share sheet for PDFs and images. -->
+            <intent-filter android:label="Send to PDF Magic Studio">
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="application/pdf"/>
+                <data android:mimeType="image/*"/>
+            </intent-filter>
+            <intent-filter android:label="Send to PDF Magic Studio">
+                <action android:name="android.intent.action.SEND_MULTIPLE"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="application/pdf"/>
+                <data android:mimeType="image/*"/>
+            </intent-filter>
+        </activity>
+
+        <meta-data
+            android:name="flutterEmbedding"
+            android:value="2"/>
+
+        <!-- Downloads the text-recognition model when the app is installed
+             rather than on the first OCR run. Without it the first scan of a
+             document stalls on a model download the user has no way to
+             anticipate, on a screen that looks like it has hung. -->
+        <meta-data
+            android:name="com.google.mlkit.vision.DEPENDENCIES"
+            android:value="ocr"/>
+
+        <!-- Crashlytics NDK reporting is off until Firebase is configured;
+             flipping it on without credentials only produces build warnings. -->
+        <meta-data
+            android:name="firebase_crashlytics_collection_enabled"
+            android:value="false"
+            tools:replace="android:value"/>
+    </application>
+
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.PROCESS_TEXT"/>
+            <data android:mimeType="text/plain"/>
+        </intent>
+        <!-- Required by open_filex to find a handler for a produced file. -->
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:mimeType="*/*"/>
+        </intent>
+        <!-- Required by url_launcher for mailto: and https: links. -->
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="https"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SENDTO"/>
+            <data android:scheme="mailto"/>
+        </intent>
+    </queries>
+</manifest>

@@ -1,0 +1,186 @@
+name: pdf_magic_studio
+description: "PDF Magic Studio — Smart PDF Tools for Android and iOS."
+publish_to: "none"
+
+# version is <build-name>+<build-number>. Android maps these to versionName and
+# versionCode; iOS to CFBundleShortVersionString and CFBundleVersion.
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.12.2
+
+# Every entry below is imported by something in `lib/`. The exceptions are
+# marked where they appear, and each is a package whose whole job is to put a
+# file in the build — a native library, a font — rather than to be called.
+# `test/core/dependency_hygiene_test.dart` fails when that stops being true —
+# an unused dependency is not free: it is download size, a longer plugin
+# registration on every cold start, and on Android often a permission or a
+# manifest entry that arrives merged and unexplained.
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # Nothing imports this and the release build needs it anyway. `AppTheme` uses
+  # `CupertinoPageTransitionsBuilder` for the iOS page transition, which brings
+  # the Cupertino widget set with it, and the icon tree-shaker then finds
+  # `IconData` constants in the `CupertinoIcons` family and warns that their
+  # font is missing. Removing the package is what produced that warning; it went
+  # back for that reason rather than on principle.
+  cupertino_icons: ^1.0.8
+
+  # --- State management & navigation -----------------------------------------
+  # NOTE: riverpod_generator and riverpod_lint are deliberately absent. Their
+  # current releases pin riverpod to <=3.1.0 and require an analyzer version
+  # that conflicts with isar_community_generator, so providers are written by
+  # hand. Riverpod's manual API is fully supported; only the codegen shorthand
+  # is unavailable.
+  flutter_riverpod: ^3.4.1
+  go_router: ^17.3.0
+
+  # --- Local persistence ------------------------------------------------------
+  # isar_community is the maintained fork of Isar. Upstream `isar` 3.1.0 is
+  # abandoned and its generator pins analyzer <7, which cannot resolve against
+  # the current Dart SDK.
+  isar_community: ^3.3.2
+  # Never imported, and required: it is what puts libisar in the APK and the
+  # iOS bundle. Removing it compiles and analyses cleanly, then fails to open
+  # the database on a device.
+  isar_community_flutter_libs: ^3.3.2
+  shared_preferences: ^2.5.5
+  flutter_secure_storage: ^10.3.1
+
+  # --- PDF engine -------------------------------------------------------------
+  syncfusion_flutter_pdf: ^34.1.32
+  syncfusion_flutter_pdfviewer: ^34.1.32
+  # Already pulled in transitively by the viewer; declared explicitly because
+  # phase 5 uses the pad directly to capture signatures.
+  syncfusion_flutter_signaturepad: ^34.1.32
+  # Printing only. `pdf` — its document-building library — is not declared: the
+  # app composes PDFs with Syncfusion and hands `printing` bytes, so a second
+  # PDF writer would be a second way to size a page.
+  printing: ^5.15.0
+
+  # --- Scanning & recognition -------------------------------------------------
+  # Both run entirely on-device.
+  #
+  # cunning_document_scanner wraps each platform's own document scanner —
+  # ML Kit Document Scanner on Android, VisionKit on iOS — rather than driving
+  # the `camera` plugin and detecting page edges in Dart. The native scanners
+  # do live edge detection, perspective correction, auto-capture and shadow
+  # removal; nothing written against a raw camera preview here would come close.
+  # It costs a Google Play Services dependency on Android, which this app
+  # already carries for Firebase and Google sign-in, so the requirement is not
+  # new. See docs/architecture.md for the fallback behaviour when the scanner
+  # is unavailable.
+  cunning_document_scanner: ^2.8.0
+  google_mlkit_text_recognition: ^0.16.0
+
+  # --- Files & media ----------------------------------------------------------
+  # file_picker is pinned to the 12.x beta: 8.3.3–11.x require win32 ^5.9.0,
+  # which cannot coexist with the win32 ^6 that share_plus and package_info_plus
+  # depend on. Only the (unused) Windows implementation is affected.
+  #
+  # One picker, not two. `image_picker` is absent deliberately: every import
+  # path in the app — documents, images for image-to-PDF, files for a batch —
+  # goes through `file_picker`, which reaches the same photo library through
+  # the system document picker and therefore needs no photo permission on
+  # either platform.
+  file_picker: 12.0.0-beta.7
+  image: ^4.9.1
+  path_provider: ^2.1.6
+  path: ^1.9.1
+  open_filex: ^4.7.0
+  share_plus: ^13.3.0
+
+  # --- Firebase ---------------------------------------------------------------
+  # Five SDKs, each behind code that calls it. Messaging, Remote Config and
+  # Performance were declared through phases 1–11 and never used; they are gone
+  # rather than kept "for later", because an unused Firebase SDK still
+  # initialises on every cold start, still merges its own manifest entries, and
+  # in Messaging's case still registers a push token this app has nothing to
+  # send to. They are three lines to add back on the day something needs them.
+  firebase_core: ^4.12.1
+  firebase_auth: ^6.5.6
+  cloud_firestore: ^6.7.1
+  firebase_storage: ^13.4.5
+  firebase_analytics: ^12.4.5
+  firebase_crashlytics: ^5.2.6
+  firebase_app_check: ^0.4.5+2
+  google_sign_in: ^7.2.0
+  sign_in_with_apple: ^8.1.0
+
+  # --- Commerce ---------------------------------------------------------------
+  # Flutter's own plugin rather than a vendor SDK. It speaks Google Play Billing
+  # and StoreKit directly, so there is no third-party account in the purchase
+  # path and no API key in the binary. The trade is that receipts are verified
+  # on-device, which a rooted phone can defeat — acceptable for unlocking tools
+  # that run locally anyway, and the conversion, cloud and AI gateways enforce
+  # entitlement server-side where money is actually at stake.
+  in_app_purchase: ^3.2.0
+
+  # --- Notifications ----------------------------------------------------------
+  # Local only, and now local exclusively: the notification users actually feel
+  # is "your 40-page OCR finished", which needs no server and sends nothing
+  # anywhere.
+  #
+  # 22.x rather than 19.x: the 19 line pins `xml ^6.5` through its Windows
+  # implementation, which cannot coexist with the `xml ^7` the printing stack
+  # requires. Only the unused Windows implementation is affected on a mobile
+  # target — the same shape of conflict `file_picker` carries above.
+  flutter_local_notifications: ^22.2.0
+
+  # --- Platform services ------------------------------------------------------
+  permission_handler: ^12.0.3
+  device_info_plus: ^13.2.0
+  package_info_plus: ^10.2.1
+  connectivity_plus: ^7.3.1
+  url_launcher: ^6.3.2
+  local_auth: ^3.0.2
+
+  # --- UI ---------------------------------------------------------------------
+  # google_fonts loads Inter from `assets/fonts/` rather than the network; see
+  # `AppTypography`. The renderers that were declared for artwork this app never
+  # shipped — flutter_svg, lottie and cached_network_image — are gone: there is
+  # no SVG, no Lottie file and no remote image anywhere in it, and a PDF tool
+  # that never loads a network image should not carry a network image cache.
+  google_fonts: ^8.2.0
+  shimmer: ^3.0.0
+  animations: ^2.2.0
+  flutter_animate: ^4.5.2
+  smooth_page_indicator: ^2.0.1
+
+  # --- Network ----------------------------------------------------------------
+  # Only the Phase 8 conversion service talks HTTP directly; everything else
+  # either runs on-device or goes through a Firebase SDK. `http` rather than dio
+  # because that one client needs multipart upload, a polled GET and a streamed
+  # download, and nothing dio adds beyond those is worth a second HTTP stack in
+  # the app. Already present transitively via google_fonts and Firebase, so this
+  # declares a dependency the build already carried rather than adding weight.
+  http: ^1.5.0
+
+  # --- Utilities --------------------------------------------------------------
+  equatable: ^2.1.0
+  logger: ^2.7.0
+  uuid: ^4.6.0
+  intl: ^0.20.3
+  crypto: ^3.0.7
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  build_runner: ^2.15.1
+  isar_community_generator: ^3.3.2
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    # The four Inter weights the type scale uses, bundled rather than fetched.
+    # google_fonts resolves a face from the asset manifest by filename before it
+    # considers the network, so `Inter-SemiBold.ttf` here is what
+    # `GoogleFonts.inter(fontWeight: w600)` loads. `allowRuntimeFetching` is off
+    # in bootstrap, so a weight that is missing here is not downloaded — it is
+    # logged once and rendered in the platform face, which is the kind of wrong
+    # nobody spots in review. `test/core/theme/bundled_fonts_test.dart` does.
+    - assets/fonts/

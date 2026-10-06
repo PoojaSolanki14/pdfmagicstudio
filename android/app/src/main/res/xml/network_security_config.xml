@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  TLS everywhere, with no exceptions in the release build.
+
+  The app has three network callers — Firebase, the conversion service and the
+  AI gateway — and the last two are pointed at by a build-time define. That is
+  the hole this closes: a base URL is a string supplied at build time, and a
+  mistyped or copied-from-a-local-README `http://` one would work, so nothing
+  would ever surface it, while every document sent for conversion travelled in
+  the clear.
+
+  User-added certificate authorities are not trusted. This is not the same
+  decision as pinning — the app pins nothing, so a rotated server certificate
+  costs nobody anything — it only means an interception proxy installed on the
+  device cannot silently read what leaves it.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

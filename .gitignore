@@ -1,0 +1,80 @@
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+migrate_working_dir/
+
+# IntelliJ related
+*.iml
+*.ipr
+*.iws
+.idea/
+
+# The .vscode folder contains launch configuration and tasks you configure in
+# VS Code which you may wish to be included in version control, so this line
+# is commented out by default.
+#.vscode/
+
+# Flutter/Dart/Pub related
+**/doc/api/
+**/ios/Flutter/.last_build_id
+.dart_tool/
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+/build/
+/coverage/
+
+# Symbolication related
+app.*.symbols
+
+# Obfuscation related
+app.*.map.json
+
+# Android Studio will place build artifacts here
+/android/app/debug
+/android/app/profile
+/android/app/release
+
+# --- Secrets -----------------------------------------------------------------
+# Release signing. Never commit these; CI injects them from repository secrets.
+/android/key.properties
+*.jks
+*.keystore
+/ios/Runner/*.mobileprovision
+/ios/Runner/*.p12
+
+# Firebase service files. Per-project and per-environment, so they are supplied
+# by `flutterfire configure` locally and by CI secrets on the build machines.
+#
+# `lib/core/config/firebase_options.dart` is deliberately NOT ignored: the
+# repository ships an unconfigured placeholder so a fresh clone compiles, and
+# the generated replacement contains only the public client identifiers that
+# Firebase expects to be shipped in an app binary. Access control comes from
+# Security Rules and App Check, not from hiding these values.
+/android/app/google-services.json
+/ios/Runner/GoogleService-Info.plist
+
+# Local environment
+.env
+.env.*
+/android/local.properties
+
+# --- Generated ---------------------------------------------------------------
+# NOTE: *.g.dart is deliberately NOT ignored. CI verifies the committed
+# generated sources match the entities, which catches an entity edited without
+# a regeneration — a failure that would otherwise appear at runtime.
+
+# Golden diffs. `flutter test` writes the actual render, the expected file and a
+# masked difference here for every mismatch. They are build output of a failed
+# run, not a record of anything — the recorded goldens live in
+# test/golden/goldens/ and are committed.
+/test/golden/failures/

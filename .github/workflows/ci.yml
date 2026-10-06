@@ -1,0 +1,144 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: "3.44.8"
+
+jobs:
+  analyse:
+    name: Analyse & test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Verify formatting
+        run: dart format --output=none --set-exit-if-changed lib test
+
+      # Generated sources are committed, so a drift here means someone edited an
+      # entity without regenerating — which would break at runtime, not compile
+      # time.
+      - name: Check generated code is current
+        run: |
+          dart run build_runner build
+          git diff --exit-code -- '**/*.g.dart'
+
+      - name: Analyse
+        run: flutter analyze --fatal-infos
+
+      # Goldens are excluded here and run in the `goldens` job below. Text
+      # rasterises differently on Linux and Windows, so a file recorded on one
+      # fails on the other for reasons that have nothing to do with the change
+      # being reviewed. See dart_test.yaml.
+      - name: Test
+        run: flutter test --coverage --exclude-tags golden
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage
+          path: coverage/lcov.info
+
+  goldens:
+    name: Goldens
+    needs: analyse
+    # Windows, because that is where these files were recorded. Moving this to
+    # another runner means re-recording every golden in the same commit — the
+    # images are platform-specific artefacts, not a preference.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Compare goldens
+        run: flutter test --tags golden
+
+      # The failures are images, and the only useful thing to say about one is
+      # what it looks like. Flutter writes the actual render, the expected file
+      # and a masked diff for every mismatch.
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: golden-failures
+          path: test/golden/failures/
+
+  build-android:
+    name: Build Android
+    needs: analyse
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      # Debug on PRs (fast), release App Bundle on main (shippable).
+      - name: Build debug APK
+        if: github.ref != 'refs/heads/main'
+        run: flutter build apk --debug
+
+      - name: Build release App Bundle
+        if: github.ref == 'refs/heads/main'
+        run: flutter build appbundle --release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-build
+          path: |
+            build/app/outputs/flutter-apk/*.apk
+            build/app/outputs/bundle/release/*.aab
+          if-no-files-found: ignore
+
+  build-ios:
+    name: Build iOS
+    needs: analyse
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      # Unsigned: signing certificates are not available to fork PRs, and this
+      # job exists to catch compilation and CocoaPods breakage, not to ship.
+      - name: Build iOS (no codesign)
+        run: flutter build ios --release --no-codesign

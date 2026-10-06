@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 12 (API 31) and above.
+
+  `android:allowBackup="false"` alone stops cloud backup on older releases but
+  no longer covers device-to-device transfer, which is configured separately
+  from API 31. Both are refused here for the same reason: everything this app
+  stores privately is either the user's documents — which it backs up itself,
+  to an account they chose, after telling them what it is sending — or state
+  that is meaningless on another device, such as the secure-storage blob whose
+  key never leaves this phone's keystore.
+
+  The elements are present and empty on purpose. An absent <cloud-backup> block
+  is not "nothing is backed up"; it is the default set, which is everything.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" />
+        <exclude domain="file" />
+        <exclude domain="database" />
+        <exclude domain="sharedpref" />
+        <exclude domain="external" />
+    </cloud-backup>
+
+    <device-transfer>
+        <exclude domain="root" />
+        <exclude domain="file" />
+        <exclude domain="database" />
+        <exclude domain="sharedpref" />
+        <exclude domain="external" />
+    </device-transfer>
+</data-extraction-rules>

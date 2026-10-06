@@ -1,0 +1,24 @@
+# Test configuration.
+#
+# The one thing this file exists for is the `golden` tag. A golden is a
+# rasterised screenshot, and text rasterisation is not identical across
+# operating systems: the same widget, the same font file, the same code produces
+# a handful of differently-antialiased pixels on Linux and on Windows. So a
+# golden is only meaningful against the platform it was recorded on.
+#
+# The choice made here is to record them on Windows, which is where this project
+# is developed, and to have the Linux CI job skip them rather than fail them.
+# CI verifies them in a separate `windows-latest` job — see `.github/workflows/
+# ci.yml`. The alternative, recording on Linux, would mean nobody could run the
+# golden suite locally and see what changed.
+#
+#   flutter test                          — everything except goldens
+#   flutter test --tags golden            — the golden suite
+#   flutter test --tags golden --update-goldens
+#                                         — after an intended visual change
+# Declared with no configuration of its own. The declaration is the point: an
+# undeclared tag makes the runner warn on every invocation that names it, and a
+# warning nobody reads is how `--exclude-tags golden` ends up silently
+# misspelled and excluding nothing.
+tags:
+  golden:

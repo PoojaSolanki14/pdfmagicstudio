@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  App privacy manifest. Required by App Review; a submission without one is
+  rejected before a human sees it.
+
+  Two things belong here and are easy to confuse. The *collection* entries below
+  describe data that leaves the device, and they are written to match what this
+  app actually does rather than what an app of this shape usually does: every
+  tool that can run locally does, so the list is short. The *required-reason
+  API* entries declare uses of APIs Apple considers fingerprinting-adjacent, and
+  each carries the code for why it is being called.
+
+  Plugins declare their own manifests inside their pods — Apple merges them —
+  so what is here is the app's own behaviour, not the union of its
+  dependencies'. That is also why the removal of the Messaging, Remote Config
+  and Performance SDKs in Phase 12 changed this file's job: three sources of
+  collected data left the build entirely.
+-->
+<plist version="1.0">
+<dict>
+	<!-- No tracking. Nothing here correlates a user with data from other apps
+	     or brokers, and no ATT prompt is shown. -->
+	<key>NSPrivacyTracking</key>
+	<false/>
+	<key>NSPrivacyTrackingDomains</key>
+	<array/>
+
+	<key>NSPrivacyCollectedDataTypes</key>
+	<array>
+		<!-- Sign-in. Only for an account the user chose to create; the app is
+		     fully usable as a guest and says so on the sign-in screen. -->
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeEmailAddress</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeName</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeUserID</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+
+		<!-- The documents themselves. Declared because three optional paths
+		     send them off the device: cloud backup, which the user starts and
+		     which writes to their own account; the conversion service, for the
+		     four Office conversions that cannot run locally; and the AI
+		     gateway, which receives the document's extracted text. None of the
+		     three happens without the user opening that tool. -->
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeOtherUserContent</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+
+		<!-- Crash reports and which tools get used, both through Firebase, both
+		     suppressed outside release builds. Not linked to the account: the
+		     app sets no user identifier on either. -->
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeCrashData</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeProductInteraction</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAnalytics</string>
+			</array>
+		</dict>
+	</array>
+
+	<key>NSPrivacyAccessedAPITypes</key>
+	<array>
+		<!-- File timestamps. The library shows a modified date per document and
+		     reconciles what is on disk against what it has catalogued, which is
+		     how a file deleted outside the app is shown as missing instead of
+		     failing when opened. C617.1 covers the app's own container;
+		     DDA9.1 covers documents handed over by the document picker. -->
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryFileTimestamp</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>C617.1</string>
+				<string>DDA9.1</string>
+			</array>
+		</dict>
+
+		<!-- User defaults, via shared_preferences: theme, the reading position,
+		     the daily allowance counter. Read back only by this app. -->
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>CA92.1</string>
+			</array>
+		</dict>
+
+		<!-- Disk space is deliberately absent. The app never queries free
+		     space — a write that runs out of room fails and is reported as a
+		     failure — so declaring the category would be describing behaviour
+		     this binary does not have. -->
+	</array>
+</dict>
+</plist>

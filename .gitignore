@@ -78,3 +78,7 @@ app.*.map.json
 # run, not a record of anything — the recorded goldens live in
 # test/golden/goldens/ and are committed.
 /test/golden/failures/
+
+# Build output and local notes
+/android/build/
+PROJECT_NOTES.md

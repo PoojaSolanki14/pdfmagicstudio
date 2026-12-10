@@ -15,6 +15,7 @@
 ![Platform](https://img.shields.io/badge/Platform-Android-3DDC84?logo=android&logoColor=white)
 ![Tests](https://img.shields.io/badge/tests-775%2B-success)
 ![Version](https://img.shields.io/badge/version-1.0.0-blue)
+![License](https://img.shields.io/badge/license-All%20rights%20reserved-red)
 
 ### [⬇️ Download the APK](apk/PdfMagicStudio-v1.0.0-arm64.apk)
 
@@ -307,6 +308,14 @@ The Office conversions and AI tools need a server that this build doesn't have �
 
 **Where are my output files?**
 Every result is added to the **Files** library. Use **Share** to send it or save it somewhere else.
+
+---
+
+## 📜 License
+
+**Copyright © 2026 Pooja Solanki. All rights reserved.**
+
+You are welcome to **view** this code and **install the app** for personal use. You may **not** copy, modify, reuse, publish, sell or submit this project (or any part of it) as your own without written permission. See [LICENSE](LICENSE) for the full terms.
 
 ---
 
